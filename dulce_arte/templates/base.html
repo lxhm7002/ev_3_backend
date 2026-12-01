@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/dulce_arte.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/dulce_arte.css' %}?v=5">
 </head>
 <body>
   {% if user.is_authenticated and request.session.active_portal %}
@@ -53,18 +53,33 @@
           {% endif %}
           {% if request.session.active_portal == 'admin' and user.is_staff_team %}
           <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'kanban_board' %}active{% endif %}" href="{% url 'kanban_board' %}">
+              <i class="bi bi-kanban-fill me-1"></i> Kanban
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'admin_orders' %}active{% endif %}" href="{% url 'admin_orders' %}">
+              <i class="bi bi-cash-coin me-1"></i> Pagos
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'inventory_bodega' %}active{% endif %}" href="{% url 'inventory_bodega' %}">
+              <i class="bi bi-box-seam-fill me-1"></i> Bodega
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'dispatch_board' %}active{% endif %}" href="{% url 'dispatch_board' %}">
+              <i class="bi bi-truck me-1"></i> Despacho
+            </a>
+          </li>
+          <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.url_name == 'admin_products' or request.resolver_match.url_name == 'admin_edit_product' %}active{% endif %}" href="{% url 'admin_products' %}">
               <i class="bi bi-plus-circle-fill me-1"></i> Productos
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link {% if request.resolver_match.url_name == 'admin_orders' %}active{% endif %}" href="{% url 'admin_orders' %}">
-              <i class="bi bi-cash-coin me-1"></i> Pedidos y Pagos
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="/admin/">
-              <i class="bi bi-shield-lock-fill me-1"></i> Django Admin
+            <a class="nav-link" href="/api/" target="_blank">
+              <i class="bi bi-braces me-1"></i> API
             </a>
           </li>
           {% endif %}

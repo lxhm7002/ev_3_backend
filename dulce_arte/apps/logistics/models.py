@@ -74,3 +74,33 @@ class DeliveryStop(models.Model):
 
     def __str__(self):
         return f'Parada #{self.stop_order} - {self.order.order_code}'
+    
+class DeliveryConfirmation(models.Model):
+    order = models.OneToOneField(
+        CustomOrder,
+        on_delete=models.CASCADE,
+        related_name='delivery_confirmation',
+        verbose_name='Pedido',
+    )
+    recipient_name = models.CharField(max_length=150, verbose_name='Nombre de quien recibe')
+    signature_image = models.ImageField(
+        upload_to='logistics/signatures/',
+        verbose_name='Firma digital',
+    )
+    delivery_notes = models.CharField(max_length=255, blank=True, verbose_name='Observaciones de entrega')
+    delivered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name='Repartidor / Responsable',
+    )
+    delivered_at = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de entrega')
+
+    class Meta:
+        ordering = ['-delivered_at']
+        verbose_name = 'Confirmación de entrega'
+        verbose_name_plural = 'Confirmaciones de entrega'
+
+    def __str__(self):
+        return f'Entrega {self.order.order_code} - Recibe: {self.recipient_name}'

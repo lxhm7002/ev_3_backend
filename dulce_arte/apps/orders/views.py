@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 from apps.orders.models import CartItem, Customer, CustomOrder, OrderStatusLog
-from apps.orders.services import calculate_order_quote, cancel_order, register_order_payment
+from apps.orders.services import calculate_order_quote, cancel_order, register_order_payment, change_order_status
 from apps.recipes.models import ProductBase
 
 
@@ -385,6 +385,69 @@ def admin_orders_view(request):
             'orders': orders,
             'payment_filter': payment_filter,
             'stats': stats,
+            'is_admin_portal': True,
+        },
+    )
+
+@login_required
+def kanban_view(request):
+    if not _require_admin_portal(request):
+        messages.error(request, 'Acceso exclusivo para administradores y cocina.')
+        return redirect('admin_login')
+
+    if request.method == 'POST':
+        order = get_object_or_404(CustomOrder, pk=request.POST.get('order_id'))
+        new_status = request.POST.get('new_status', '').strip()
+        try:
+            result = change_order_status(
+                order=order,
+                new_status=new_status,
+                user=request.user,
+                notes=f'Movido en Tablero Kanban a {new_status}',
+            )
+            messages.success(
+                request,
+                f'Pedido {order.order_code} pasó a {order.get_status_display()}.',
+            )
+            if result['low_stock_alerts']:
+                messages.warning(
+                    request,
+                    'Alerta de stock crítico tras descuento BOM: ' + ', '.join(result['low_stock_alerts']),
+                )
+        except ValidationError as exc:
+            messages.error(request, exc.messages[0])
+        return redirect('kanban_board')
+
+    columns_spec = [
+        (CustomOrder.Status.RECIBIDO, 'Recibido', CustomOrder.Status.EN_PREPARACION, 'Iniciar Preparación (Descuenta BOM)'),
+        (CustomOrder.Status.EN_PREPARACION, 'En Preparación', CustomOrder.Status.HORNEADO_DECORADO, 'Pasar a Horneado'),
+        (CustomOrder.Status.HORNEADO_DECORADO, 'Horneado / Decorado', CustomOrder.Status.CONTROL_CALIDAD, 'Enviar a Calidad'),
+        (CustomOrder.Status.CONTROL_CALIDAD, 'Control de Calidad', CustomOrder.Status.LISTO, 'Marcar Listo'),
+        (CustomOrder.Status.LISTO, 'Listo para Despacho', None, None),
+    ]
+
+    active_orders = (
+        CustomOrder.objects.exclude(status__in=[CustomOrder.Status.ENTREGADO, CustomOrder.Status.CANCELADO])
+        .select_related('customer', 'product_base')
+        .order_by('delivery_datetime')
+    )
+
+    columns = []
+    for status_code, title, next_status, next_label in columns_spec:
+        col_orders = [o for o in active_orders if o.status == status_code]
+        columns.append({
+            'code': status_code,
+            'title': title,
+            'next_status': next_status,
+            'next_label': next_label,
+            'orders': col_orders,
+        })
+
+    return render(
+        request,
+        'orders/kanban.html',
+        {
+            'columns': columns,
             'is_admin_portal': True,
         },
     )

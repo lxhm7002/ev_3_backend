@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Tablero Kanban | Dulce Arte{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="fw-bold mb-1"><i class="bi bi-kanban-fill me-2 da-accent-text"></i>Tablero Kanban de Cocina</h1>
+    <p class="text-muted mb-0">Al pasar un pedido a <strong>En Preparación</strong>, se descuentan automáticamente sus insumos BOM en PostgreSQL.</p>
+  </div>
+  <a href="{% url 'dispatch_board' %}" class="btn btn-da-outline">
+    <i class="bi bi-truck me-1"></i> Ir a Despacho
+  </a>
+</div>
+
+<div class="row g-3">
+  {% for col in columns %}
+  <div class="col-xl col-md-6">
+    <div class="da-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom da-divider">
+        <h6 class="fw-bold mb-0 da-accent-text">{{ col.title }}</h6>
+        <span class="badge bg-danger rounded-pill">{{ col.orders|length }}</span>
+      </div>
+
+      <div class="d-flex flex-column gap-3">
+        {% for order in col.orders %}
+        <div class="p-3 rounded-4 da-surface-soft">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="badge bg-danger">{{ order.order_code }}</span>
+            {% if order.bom_deducted %}
+              <span class="badge bg-success" title="Insumos descontados">BOM OK</span>
+            {% else %}
+              <span class="badge bg-secondary">Sin BOM</span>
+            {% endif %}
+          </div>
+
+          <div class="fw-bold small mt-1">{{ order.product_base.name }}</div>
+          <div class="small text-muted">{{ order.portions }} porc. · {{ order.customer.full_name }}</div>
+          <div class="small text-muted mb-2">
+            <i class="bi bi-clock me-1"></i>{{ order.delivery_datetime|date:"d/m H:i" }}
+          </div>
+
+          {% if col.next_status %}
+          <form method="post" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+            <input type="hidden" name="new_status" value="{{ col.next_status }}">
+            <button type="submit" class="btn btn-sm btn-da-primary w-100">
+              {{ col.next_label }} <i class="bi bi-arrow-right ms-1"></i>
+            </button>
+          </form>
+          {% else %}
+          <a href="{% url 'dispatch_board' %}" class="btn btn-sm btn-success w-100">
+            <i class="bi bi-pen-fill me-1"></i> Firmar Entrega
+          </a>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="text-center text-muted small py-4">Sin pedidos aquí</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

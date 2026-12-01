@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}Despacho y Firma Digital | Dulce Arte{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="fw-bold mb-1"><i class="bi bi-truck me-2 da-accent-text"></i>Despacho y Confirmación con Firma Digital</h1>
+    <p class="text-muted mb-0">Captura la firma del cliente en pantalla (PC o celular) para cerrar la entrega.</p>
+  </div>
+  <a href="{% url 'kanban_board' %}" class="btn btn-da-outline">
+    <i class="bi bi-kanban me-1"></i> Volver al Kanban
+  </a>
+</div>
+
+<div class="row g-4 mb-5">
+  {% for order in ready_orders %}
+  <div class="col-lg-6">
+    <div class="da-card p-4">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <span class="badge bg-danger rounded-pill">{{ order.order_code }}</span>
+          <h5 class="fw-bold mt-2 mb-0">{{ order.product_base.name }} ({{ order.portions }} porc.)</h5>
+        </div>
+        <span class="badge bg-success rounded-pill">Listo</span>
+      </div>
+      <div class="small text-muted mb-3">
+        <strong>Cliente:</strong> {{ order.customer.full_name }} · {{ order.customer.phone }}<br>
+        <strong>Dirección:</strong> {{ order.delivery_address|default:"Retiro en local" }}
+      </div>
+
+      <form method="post" class="js-signature-form">
+        {% csrf_token %}
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="hidden" name="signature_data" class="js-signature-input">
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Nombre de quien recibe</label>
+          <input type="text" name="recipient_name" value="{{ order.customer.full_name }}"
+                 class="form-control form-control-sm da-input" required>
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Observaciones (opcional)</label>
+          <input type="text" name="delivery_notes" class="form-control form-control-sm da-input"
+                 placeholder="Ej: Entregado conforme en conserjería">
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold mb-0">Firma digital del cliente</label>
+            <button type="button" class="btn btn-sm btn-link text-danger p-0 js-clear-pad">Limpiar firma</button>
+          </div>
+          <canvas class="w-100 rounded-4 border js-signature-pad" height="160"
+                  style="background:#ffffff; touch-action:none; cursor:crosshair;"></canvas>
+        </div>
+
+        <button type="submit" class="btn btn-da-primary w-100">
+          <i class="bi bi-check2-circle me-1"></i> Confirmar Entrega con Firma
+        </button>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="da-card p-5 text-center text-muted">
+      No hay pedidos en estado <strong>Listo</strong> esperando despacho. Mueve un pedido a "Listo" en el Kanban.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h4 class="fw-bold mb-3 da-accent-text"><i class="bi bi-patch-check-fill me-1"></i>Entregas Confirmadas Recientes</h4>
+<div class="row g-3">
+  {% for order in delivered_orders %}
+  <div class="col-md-4">
+    <div class="da-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success">{{ order.order_code }}</span>
+        <small class="text-muted">{{ order.updated_at|date:"d/m/Y H:i" }}</small>
+      </div>
+      <div class="fw-bold small">{{ order.product_base.name }}</div>
+      {% if order.delivery_confirmation %}
+        <div class="small text-muted mb-2">Recibió: {{ order.delivery_confirmation.recipient_name }}</div>
+        <img src="{{ order.delivery_confirmation.signature_image.url }}" alt="Firma"
+             class="img-fluid rounded-3 border bg-white p-1" style="max-height: 90px;">
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12 text-muted small">Todavía no hay entregas cerradas.</div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.js-signature-form').forEach((form) => {
+    const canvas = form.querySelector('.js-signature-pad');
+    const hiddenInput = form.querySelector('.js-signature-input');
+    const clearBtn = form.querySelector('.js-clear-pad');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let hasInk = false;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width || 400;
+      canvas.height = 160;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#881337';
+    }
+    resizeCanvas();
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const point = e.touches ? e.touches[0] : e;
+      return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      drawing = true;
+      hasInk = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+      e.preventDefault();
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      e.preventDefault();
+    }
+
+    function endDraw() { drawing = false; }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+
+    clearBtn.addEventListener('click', () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasInk = false;
+      hiddenInput.value = '';
+    });
+
+    form.addEventListener('submit', (e) => {
+      if (!hasInk) {
+        e.preventDefault();
+        alert('Por favor solicita la firma digital en el recuadro antes de confirmar.');
+        return;
+      }
+      hiddenInput.value = canvas.toDataURL('image/png');
+    });
+  });
+</script>
+{% endblock %}
