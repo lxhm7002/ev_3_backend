@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Catálogo | Dulce Arte{% endblock %}
+
+{% block content %}
+<section class="da-hero-banner mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+  <div>
+    <span class="badge bg-white text-danger rounded-pill px-3 py-2 mb-2">
+      <i class="bi bi-stars me-1"></i> Repostería de Autor
+    </span>
+    <h1 class="fw-bold mb-2">Nuestras Creaciones Artesanales</h1>
+    <p class="mb-0 opacity-90">
+      Cada torta se prepara bajo pedido con ingredientes frescos y control de receta BOM.
+    </p>
+  </div>
+  {% if is_admin_portal %}
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'admin_products' %}" class="btn btn-light text-danger fw-semibold rounded-pill px-4 py-2">
+      <i class="bi bi-plus-circle-fill me-1"></i> Agregar / Gestionar Productos
+    </a>
+  </div>
+  {% endif %}
+</section>
+
+<div class="row g-4">
+  {% for product in products %}
+  <div class="col-md-6 col-lg-4">
+    <div class="da-card da-card-hover h-100 d-flex flex-column">
+      <div class="da-product-cover">
+        {% if product.image %}
+          <img src="{{ product.image.url }}" alt="{{ product.name }}">
+        {% else %}
+          <i class="bi bi-cake2-fill da-cover-icon"></i>
+          <span class="small fw-semibold mt-2 da-cover-label">Dulce Arte · Artesanal</span>
+        {% endif %}
+        <span class="da-price-pill">Desde ${{ product.estimated_base_total|floatformat:0 }}</span>
+      </div>
+
+      <div class="p-4 d-flex flex-column flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <h5 class="fw-bold mb-0">{{ product.name }}</h5>
+          {% if is_admin_portal and not product.is_active %}
+            <span class="badge bg-secondary">Oculto</span>
+          {% endif %}
+        </div>
+
+        <p class="text-muted small mb-3 flex-grow-1">
+          {{ product.description|default:"Preparación artesanal con ingredientes seleccionados de nuestra bodega." }}
+        </p>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge da-badge-rose rounded-pill">
+            <i class="bi bi-people-fill me-1"></i> {{ product.base_portions }} porciones base
+          </span>
+          <span class="badge da-badge-rose rounded-pill">
+            <i class="bi bi-clock-fill me-1"></i> {{ product.estimated_prep_hours }} hrs prep.
+          </span>
+        </div>
+
+        {% if product.bom_items.all %}
+        <div class="small text-muted border-top da-divider pt-2 mb-3">
+          <strong class="da-accent-text">Ingredientes clave:</strong>
+          {% for item in product.bom_items.all %}
+            {{ item.ingredient.name }}{% if not forloop.last %}, {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if is_admin_portal %}
+        <div class="d-flex gap-2">
+          <a href="{% url 'admin_edit_product' product.id %}" class="btn btn-da-primary w-100 btn-sm">
+            <i class="bi bi-pencil-square me-1"></i> Editar Producto
+          </a>
+          <a href="{% url 'admin_products' %}" class="btn btn-da-outline btn-sm" title="Gestionar BOM">
+            <i class="bi bi-sliders"></i>
+          </a>
+        </div>
+        {% else %}
+        <a href="{% url 'customize_product' product.id %}" class="btn btn-da-primary w-100 btn-sm">
+          <i class="bi bi-bag-heart-fill me-1"></i> Personalizar y Agregar al Carrito
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="da-card p-5 text-center">
+      <i class="bi bi-cake2 fs-1 text-danger mb-2"></i>
+      <h4>Todavía no hay productos cargados</h4>
+      <p class="text-muted mb-3">Ejecuta <code>python manage.py seed_dulce_arte</code> o agrega productos como administrador.</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar Sesión | Dulce Arte{% endblock %}
+
+{% block body_wrapper %}
+<div class="da-auth-shell">
+  <div class="container" style="max-width: 960px;">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-4 shadow-sm mb-3" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="row g-0 da-card overflow-hidden">
+      <!-- Lado izquierdo: Marca -->
+      <div class="col-md-5 p-4 p-lg-5 text-white d-flex flex-column justify-content-between"
+           style="background: linear-gradient(155deg, #881337 0%, #be123c 55%, #fb7185 100%);">
+        <div>
+          <span class="badge bg-white text-danger rounded-pill px-3 py-2 mb-3">
+            <i class="bi bi-cake2-fill me-1"></i> Pastelería Artesanal
+          </span>
+          <h1 class="display-6 fw-bold mb-3">Dulce Arte</h1>
+          <p class="opacity-90 mb-0">
+            Tortas personalizadas, recetas artesanales y seguimiento en vivo desde nuestra cocina hasta tu puerta.
+          </p>
+        </div>
+
+        <div class="pt-4 mt-4 border-top border-white border-opacity-25">
+          <small class="d-block opacity-75 mb-2">¿Eres parte del equipo o administrador?</small>
+          <a href="{% url 'admin_login' %}" class="btn btn-light text-danger fw-semibold rounded-pill w-100">
+            <i class="bi bi-shield-lock-fill me-1"></i> Acceso Administradores
+          </a>
+        </div>
+      </div>
+
+      <!-- Lado derecho: Login Cliente -->
+      <div class="col-md-7 p-4 p-lg-5 da-surface">
+        <div class="mb-4">
+          <h2 class="fw-bold mb-1">Portal de Clientes</h2>
+          <p class="text-muted mb-0">Inicia sesión para ver nuestro catálogo y personalizar tus pedidos.</p>
+        </div>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nombre de usuario</label>
+            <input type="text" name="username" class="form-control da-input" placeholder="Ej: cliente_demo" required autofocus>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Contraseña</label>
+            <input type="password" name="password" class="form-control da-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-da-primary w-100 py-2 fs-6">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
+          </button>
+        </form>
+
+        <hr class="my-4 da-divider">
+
+        <div class="text-center">
+          <p class="text-muted mb-2">¿Aún no tienes cuenta en Dulce Arte?</p>
+          <a href="{% url 'register' %}" class="btn btn-da-outline w-100">
+            <i class="bi bi-person-plus-fill me-1"></i> Crear Cuenta de Cliente
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

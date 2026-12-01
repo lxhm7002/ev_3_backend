@@ -1,0 +1,310 @@
+:root {
+  --da-crimson: #b81d46;
+  --da-rose-strong: #e11d48;
+  --da-rose-mid: #f43f5e;
+  --da-pink-soft: #fda4af;
+
+  --da-bg: radial-gradient(circle at top right, #ffe4e9 0%, #fff5f7 45%, #fffafb 100%);
+  --da-surface: #ffffff;
+  --da-surface-soft: #fff5f7;
+  --da-border: #fecdd3;
+  --da-text: #4c0519;
+  --da-text-muted: #7f4b58;
+  --da-input-bg: #fffcfd;
+  --da-shadow: 0 12px 30px rgba(159, 18, 57, 0.10);
+  --da-cover-bg: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 55%, #fda4af 100%);
+  --da-auth-bg:
+    radial-gradient(circle at 15% 20%, rgba(251, 113, 133, 0.28), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(190, 18, 60, 0.22), transparent 45%),
+    linear-gradient(160deg, #fff1f2 0%, #ffe4e6 50%, #fff8f9 100%);
+}
+
+[data-theme="dark"] {
+  --da-bg: radial-gradient(circle at top right, #2b0a16 0%, #140c10 48%, #0c090b 100%);
+  --da-surface: #1b1216;
+  --da-surface-soft: #26181f;
+  --da-border: #4a1d2d;
+  --da-text: #fdf2f4;
+  --da-text-muted: #d6a4b1;
+  --da-input-bg: #130c10;
+  --da-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  --da-cover-bg: linear-gradient(135deg, #3b0d1e 0%, #5c1229 55%, #881337 100%);
+  --da-auth-bg:
+    radial-gradient(circle at 15% 20%, rgba(225, 29, 72, 0.22), transparent 42%),
+    radial-gradient(circle at 85% 80%, rgba(244, 63, 94, 0.16), transparent 45%),
+    linear-gradient(160deg, #0d080a 0%, #190c12 55%, #12090d 100%);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background: var(--da-bg);
+  color: var(--da-text);
+  min-height: 100vh;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, .da-brand {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.text-muted {
+  color: var(--da-text-muted) !important;
+}
+
+/* Navbar */
+.da-navbar {
+  background: linear-gradient(135deg, #881337 0%, #be123c 55%, #e11d48 100%);
+  box-shadow: 0 8px 24px rgba(136, 19, 55, 0.28);
+}
+
+[data-theme="dark"] .da-navbar {
+  background: linear-gradient(135deg, #1f0710 0%, #590d22 55%, #9f1239 100%);
+  border-bottom: 1px solid var(--da-border);
+}
+
+.da-navbar .navbar-brand {
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+
+.da-navbar .nav-link {
+  color: rgba(255, 241, 242, 0.92);
+  font-weight: 500;
+  border-radius: 10px;
+  padding: 0.45rem 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.da-navbar .nav-link:hover,
+.da-navbar .nav-link.active {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+/* Botón cambio de tema */
+.btn-da-theme {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-da-theme:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.da-theme-float {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 1050;
+  background: var(--da-surface);
+  color: var(--da-text);
+  border: 1.5px solid var(--da-border);
+  box-shadow: var(--da-shadow);
+}
+
+.da-theme-float:hover {
+  background: var(--da-rose-strong);
+  color: #ffffff;
+  border-color: var(--da-rose-strong);
+}
+
+/* Botones rojo rosado */
+.btn-da-primary {
+  background: linear-gradient(135deg, var(--da-crimson), var(--da-rose-mid));
+  border: none;
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.65rem 1.35rem;
+  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-da-primary:hover {
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(225, 29, 72, 0.40);
+}
+
+.btn-da-outline {
+  border: 1.5px solid var(--da-rose-mid);
+  color: var(--da-rose-mid);
+  background: transparent;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.6rem 1.2rem;
+}
+
+.btn-da-outline:hover {
+  background: var(--da-rose-strong);
+  color: #ffffff;
+}
+
+.btn-da-admin {
+  background: linear-gradient(135deg, #4c0519, #9f1239);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  color: #ffe4e6;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.65rem 1.35rem;
+}
+
+.btn-da-admin:hover {
+  color: #ffffff;
+  background: linear-gradient(135deg, #660822, #be123c);
+}
+
+/* Tarjetas y superficies */
+.da-surface {
+  background: var(--da-surface);
+  color: var(--da-text);
+}
+
+.da-surface-soft {
+  background: var(--da-surface-soft);
+  border: 1px solid var(--da-border);
+}
+
+.da-card {
+  background: var(--da-surface);
+  color: var(--da-text);
+  border: 1px solid var(--da-border);
+  border-radius: 20px;
+  box-shadow: var(--da-shadow);
+  overflow: hidden;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.25s ease;
+}
+
+.da-card-hover:hover {
+  transform: translateY(-4px);
+}
+
+.da-product-cover {
+  height: 210px;
+  background: var(--da-cover-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.da-product-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.da-cover-icon {
+  font-size: 3.4rem;
+  color: #be123c;
+}
+
+[data-theme="dark"] .da-cover-icon {
+  color: #fda4af;
+}
+
+.da-cover-label {
+  color: #881337;
+}
+
+[data-theme="dark"] .da-cover-label {
+  color: #ffe4e6;
+}
+
+.da-price-pill {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(136, 19, 55, 0.94);
+  color: #ffffff;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border: 1px solid rgba(253, 164, 175, 0.35);
+}
+
+/* Inputs */
+.da-input {
+  border: 1.5px solid var(--da-border);
+  border-radius: 12px;
+  padding: 0.65rem 0.95rem;
+  background-color: var(--da-input-bg);
+  color: var(--da-text);
+}
+
+.da-input:focus {
+  background-color: var(--da-input-bg);
+  color: var(--da-text);
+  border-color: var(--da-rose-strong);
+  box-shadow: 0 0 0 0.22rem rgba(225, 29, 72, 0.20);
+}
+
+/* Auth Layouts */
+.da-auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background: var(--da-auth-bg);
+}
+
+.da-auth-admin-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(225, 29, 72, 0.32), transparent 45%),
+    linear-gradient(145deg, #1b040a 0%, #3d0616 55%, #660e26 100%);
+}
+
+.da-badge-rose {
+  background-color: #ffe4e6;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .da-badge-rose {
+  background-color: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.38);
+}
+
+.da-hero-banner {
+  background: linear-gradient(135deg, #9f1239 0%, #e11d48 60%, #fb7185 100%);
+  color: #ffffff;
+  border-radius: 24px;
+  padding: 2.2rem 2.4rem;
+  box-shadow: 0 16px 36px rgba(190, 18, 60, 0.25);
+}
+
+[data-theme="dark"] .da-hero-banner {
+  background: linear-gradient(135deg, #4c0519 0%, #9f1239 58%, #e11d48 100%);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.da-divider {
+  border-color: var(--da-border) !important;
+}
+
+.da-accent-text {
+  color: #be123c;
+}
+
+[data-theme="dark"] .da-accent-text {
+  color: #fb7185;
+}

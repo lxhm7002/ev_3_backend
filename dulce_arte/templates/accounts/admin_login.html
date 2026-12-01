@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Acceso Administrativo | Dulce Arte{% endblock %}
+
+{% block body_wrapper %}
+<div class="da-auth-admin-shell">
+  <div class="container" style="max-width: 470px;">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-4 shadow-sm mb-3" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="da-card p-4 p-lg-5 da-surface" style="border-color: rgba(251, 113, 133, 0.4);">
+      <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+             style="width:64px;height:64px;background:linear-gradient(135deg,#881337,#e11d48);color:#fff;">
+          <i class="bi bi-shield-lock-fill fs-3"></i>
+        </div>
+        <h2 class="fw-bold mb-1">Acceso Administrativo</h2>
+        <p class="text-muted small mb-0">
+          Exclusivo para Administradores, Ventas, Taller de Cocina y Despacho.
+        </p>
+      </div>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Usuario administrativo</label>
+          <input type="text" name="username" class="form-control da-input" placeholder="Tu superusuario" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Contraseña</label>
+          <input type="password" name="password" class="form-control da-input" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-da-admin w-100 py-2">
+          <i class="bi bi-key-fill me-1"></i> Ingresar al Panel Interno
+        </button>
+      </form>
+
+      <hr class="my-4 da-divider">
+
+      <div class="text-center">
+        <a href="{% url 'login' %}" class="text-decoration-none fw-semibold small da-accent-text">
+          <i class="bi bi-arrow-left me-1"></i> Volver al Portal de Clientes
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

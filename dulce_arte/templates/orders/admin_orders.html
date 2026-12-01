@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Pedidos y Pagos | Dulce Arte{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="fw-bold mb-1"><i class="bi bi-cash-coin me-2 da-accent-text"></i>Control de Pedidos y Pagos</h1>
+    <p class="text-muted mb-0">Verifica al instante qué clientes ya pagaron en la base de datos y valida comprobantes.</p>
+  </div>
+  <a href="/admin/orders/customorder/" class="btn btn-da-outline">
+    <i class="bi bi-database-fill-gear me-1"></i> Ver tabla en Django Admin
+  </a>
+</div>
+
+<!-- KPIs Financieros -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="da-card p-3">
+      <div class="small text-muted">Total Recaudado</div>
+      <div class="fs-4 fw-bold text-success">${{ stats.total_recaudado|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="da-card p-3">
+      <div class="small text-muted">Saldo Por Cobrar</div>
+      <div class="fs-4 fw-bold text-danger">${{ stats.total_por_cobrar|floatformat:0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="da-card p-3">
+      <div class="small text-muted">Pagados (100%)</div>
+      <div class="fs-4 fw-bold da-accent-text">{{ stats.count_paid }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="da-card p-3">
+      <div class="small text-muted">Pendientes / Abonados</div>
+      <div class="fs-4 fw-bold">{{ stats.count_pending }} / {{ stats.count_deposit }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtros de estado de pago -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a href="{% url 'admin_orders' %}" class="btn btn-sm {% if payment_filter == 'ALL' %}btn-da-primary{% else %}btn-da-outline{% endif %} rounded-pill px-3">
+    Todos
+  </a>
+  <a href="{% url 'admin_orders' %}?pago=PENDIENTE" class="btn btn-sm {% if payment_filter == 'PENDIENTE' %}btn-da-primary{% else %}btn-da-outline{% endif %} rounded-pill px-3">
+    Pendientes de pago
+  </a>
+  <a href="{% url 'admin_orders' %}?pago=ABONADO" class="btn btn-sm {% if payment_filter == 'ABONADO' %}btn-da-primary{% else %}btn-da-outline{% endif %} rounded-pill px-3">
+    Abonados (50%)
+  </a>
+  <a href="{% url 'admin_orders' %}?pago=PAGADO" class="btn btn-sm {% if payment_filter == 'PAGADO' %}btn-da-primary{% else %}btn-da-outline{% endif %} rounded-pill px-3">
+    Pagados
+  </a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+  {% for order in orders %}
+  <div class="da-card p-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-7">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="badge bg-danger rounded-pill">{{ order.order_code }}</span>
+          <span class="badge da-badge-rose rounded-pill">{{ order.get_status_display }}</span>
+          {% if order.payment_status == 'PAGADO' %}
+            <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>PAGADO</span>
+          {% elif order.payment_status == 'ABONADO' %}
+            <span class="badge bg-warning text-dark rounded-pill"><i class="bi bi-pie-chart-fill me-1"></i>ABONADO 50%</span>
+          {% elif order.payment_status == 'REEMBOLSADO' %}
+            <span class="badge bg-secondary rounded-pill">REEMBOLSADO</span>
+          {% else %}
+            <span class="badge bg-danger rounded-pill"><i class="bi bi-exclamation-circle-fill me-1"></i>PENDIENTE</span>
+          {% endif %}
+        </div>
+
+        <h5 class="fw-bold mb-1">{{ order.product_base.name }} ({{ order.portions }} porc.)</h5>
+        <div class="small text-muted">
+          <strong>Cliente:</strong> {{ order.customer.full_name }} ({{ order.customer.phone }}) ·
+          <strong>Entrega:</strong> {{ order.delivery_datetime|date:"d/m/Y H:i" }}
+        </div>
+        <div class="small text-muted mt-1">
+          <strong>Medio:</strong> {{ order.get_payment_method_display }}
+          {% if order.paid_at %}
+            · <strong>Confirmado:</strong> {{ order.paid_at|date:"d/m/Y H:i" }}
+          {% endif %}
+          {% if order.payment_receipt %}
+            · <a href="{{ order.payment_receipt.url }}" target="_blank" class="fw-semibold da-accent-text">
+                <i class="bi bi-image me-1"></i>Ver comprobante adjunto
+              </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-lg-5 text-lg-end">
+        <div class="mb-2">
+          <span class="small text-muted">Total:</span>
+          <strong class="fs-5 da-accent-text ms-1">${{ order.total_price|floatformat:0 }}</strong>
+          <span class="small text-muted ms-2">Pagado:</span>
+          <strong class="text-success ms-1">${{ order.amount_paid|floatformat:0 }}</strong>
+          {% if order.balance_due > 0 and order.status != 'CANCELADO' %}
+            <div class="small text-danger fw-semibold">Falta por pagar: ${{ order.balance_due|floatformat:0 }}</div>
+          {% endif %}
+        </div>
+
+        {% if order.status != 'CANCELADO' %}
+        <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+          {% if order.payment_status != 'PAGADO' %}
+          <form method="post" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+            <input type="hidden" name="action" value="mark_paid">
+            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">
+              <i class="bi bi-check2-all me-1"></i> Confirmar Pago (100%)
+            </button>
+          </form>
+          {% endif %}
+          {% if order.payment_status == 'PENDIENTE' %}
+          <form method="post" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+            <input type="hidden" name="action" value="mark_deposit">
+            <button type="submit" class="btn btn-sm btn-warning text-dark rounded-pill px-3">
+              Abono 50%
+            </button>
+          </form>
+          {% endif %}
+          {% if order.payment_status != 'PENDIENTE' %}
+          <form method="post" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="order_id" value="{{ order.id }}">
+            <input type="hidden" name="action" value="mark_pending">
+            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+              Marcar Pendiente
+            </button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="da-card p-5 text-center text-muted">
+    No hay pedidos registrados para este filtro de pago.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

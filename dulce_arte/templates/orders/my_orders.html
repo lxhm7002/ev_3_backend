@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Mis Pedidos | Dulce Arte{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="fw-bold mb-1"><i class="bi bi-receipt-cutoff me-2 da-accent-text"></i>Mis Pedidos</h1>
+    <p class="text-muted mb-0">Revisa tu estado de pago, el avance en cocina o cancela si aún no entra a preparación.</p>
+  </div>
+  <a href="{% url 'catalog' %}" class="btn btn-da-primary">
+    <i class="bi bi-plus-circle me-1"></i> Hacer otro pedido
+  </a>
+</div>
+
+<div class="d-flex flex-column gap-3">
+  {% for order in orders %}
+  <div class="da-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <span class="badge bg-danger rounded-pill me-1">{{ order.order_code }}</span>
+        <span class="badge {% if order.status == 'CANCELADO' %}bg-secondary{% elif order.status == 'ENTREGADO' %}bg-success{% else %}da-badge-rose{% endif %} rounded-pill me-1">
+          {{ order.get_status_display }}
+        </span>
+        {% if order.payment_status == 'PAGADO' %}
+          <span class="badge bg-success rounded-pill"><i class="bi bi-check-circle-fill me-1"></i>Pagado</span>
+        {% elif order.payment_status == 'ABONADO' %}
+          <span class="badge bg-warning text-dark rounded-pill"><i class="bi bi-pie-chart-fill me-1"></i>Abonado 50%</span>
+        {% elif order.payment_status == 'REEMBOLSADO' %}
+          <span class="badge bg-secondary rounded-pill">Reembolsado</span>
+        {% else %}
+          <span class="badge bg-danger rounded-pill"><i class="bi bi-clock-fill me-1"></i>Pago Pendiente</span>
+        {% endif %}
+        <h4 class="fw-bold mt-2 mb-0">{{ order.product_base.name }}</h4>
+      </div>
+
+      <div class="text-md-end">
+        <div class="fs-4 fw-bold da-accent-text">${{ order.total_price|floatformat:0 }}</div>
+        <small class="text-muted d-block">{{ order.portions }} porciones · {{ order.get_payment_method_display }}</small>
+        {% if order.balance_due > 0 and order.status != 'CANCELADO' %}
+          <small class="fw-semibold text-danger">Saldo pendiente: ${{ order.balance_due|floatformat:0 }}</small>
+        {% elif order.paid_at %}
+          <small class="text-success">Pagado el {{ order.paid_at|date:"d/m/Y H:i" }}</small>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if order.status != 'CANCELADO' %}
+    <div class="mb-3">
+      <div class="progress rounded-pill" style="height: 10px;">
+        <div class="progress-bar js-order-progress" role="progressbar"
+             data-progress="{{ order.progress_percent }}"
+             style="width: 0%; background: linear-gradient(90deg, #be123c, #fb7185);"></div>
+      </div>
+      <div class="d-flex justify-content-between small text-muted mt-1">
+        <span>Recibido</span>
+        <span>Preparación</span>
+        <span>Horneado</span>
+        <span>Calidad</span>
+        <span>Listo</span>
+        <span>Entregado</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-3 small text-muted mb-3">
+      <div class="col-md-4">
+        <strong class="da-accent-text"><i class="bi bi-calendar-event me-1"></i>Entrega:</strong><br>
+        {{ order.delivery_datetime|date:"d/m/Y H:i" }}
+      </div>
+      <div class="col-md-4">
+        <strong class="da-accent-text"><i class="bi bi-geo-alt-fill me-1"></i>Dirección:</strong><br>
+        {{ order.delivery_address|default:"Retiro / Por confirmar" }}
+      </div>
+      <div class="col-md-4">
+        <strong class="da-accent-text"><i class="bi bi-brush-fill me-1"></i>Diseño:</strong><br>
+        {{ order.design_notes }}
+      </div>
+    </div>
+
+    <!-- Acciones de pago si aún tiene saldo pendiente -->
+    {% if order.payment_status != 'PAGADO' and order.status != 'CANCELADO' %}
+    <div class="p-3 rounded-4 da-surface-soft mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <form method="post" action="{% url 'pay_order' order.id %}" class="m-0">
+        {% csrf_token %}
+        <input type="hidden" name="pay_action" value="pay_online">
+        <button type="submit" class="btn btn-sm btn-da-primary rounded-pill px-3">
+          <i class="bi bi-credit-card-fill me-1"></i> Pagar Online Ahora (${{ order.balance_due|floatformat:0 }})
+        </button>
+      </form>
+
+      <form method="post" action="{% url 'pay_order' order.id %}" enctype="multipart/form-data"
+            class="d-flex flex-wrap align-items-center gap-2 m-0">
+        {% csrf_token %}
+        <input type="hidden" name="pay_action" value="upload_receipt">
+        <input type="file" name="payment_receipt" accept="image/*" class="form-control form-control-sm da-input"
+               style="max-width: 240px;" required>
+        <button type="submit" class="btn btn-sm btn-da-outline rounded-pill px-3">
+          <i class="bi bi-upload me-1"></i> Subir Comprobante
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    {% if order.status == 'RECIBIDO' %}
+    <form method="post" action="{% url 'cancel_order' order.id %}"
+          class="d-flex flex-wrap gap-2 align-items-center pt-3 border-top da-divider"
+          onsubmit="return confirm('¿Seguro que deseas cancelar este pedido?');">
+      {% csrf_token %}
+      <input type="text" name="cancel_reason" class="form-control form-control-sm da-input"
+             style="max-width: 320px;" placeholder="Motivo de cancelación (opcional)">
+      <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+        <i class="bi bi-x-circle me-1"></i> Cancelar Pedido
+      </button>
+    </form>
+    {% elif order.status != 'CANCELADO' and order.status != 'ENTREGADO' %}
+    <div class="small text-muted pt-2 border-top da-divider">
+      <i class="bi bi-info-circle me-1"></i> Tu pedido ya está en producción en cocina y no puede cancelarse desde el portal.
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="da-card p-5 text-center">
+    <i class="bi bi-bag-heart fs-1 da-accent-text mb-2"></i>
+    <h4>Aún no tienes pedidos realizados</h4>
+    <p class="text-muted mb-3">Personaliza tu primera torta desde el catálogo.</p>
+    <a href="{% url 'catalog' %}" class="btn btn-da-primary">Ver Catálogo</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.js-order-progress').forEach((bar) => {
+    const pct = bar.getAttribute('data-progress') || '0';
+    bar.style.width = pct + '%';
+  });
+</script>
+{% endblock %}

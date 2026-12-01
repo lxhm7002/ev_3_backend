@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Gestión de Productos | Dulce Arte{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="fw-bold mb-1">Gestión de Productos y Recetas (BOM)</h1>
+    <p class="text-muted mb-0">Agrega nuevas tortas al catálogo, edita sus precios/fotos y define sus insumos base.</p>
+  </div>
+  <a href="{% url 'catalog' %}" class="btn btn-da-outline">
+    <i class="bi bi-eye-fill me-1"></i> Ver como Catálogo
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Formulario: Agregar nuevo producto -->
+  <div class="col-lg-4">
+    <div class="da-card p-4 sticky-top" style="top: 86px;">
+      <h4 class="fw-bold mb-3 da-accent-text">
+        <i class="bi bi-plus-circle-fill me-1"></i> Nuevo Producto
+      </h4>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_product">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Nombre del producto</label>
+          {{ product_form.name }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Descripción</label>
+          {{ product_form.description }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Fotografía</label>
+          {{ product_form.image }}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Porciones base</label>
+            {{ product_form.base_portions }}
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold small">Horas prep.</label>
+            {{ product_form.estimated_prep_hours }}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Precio base mano de obra ($)</label>
+          {{ product_form.base_price }}
+        </div>
+        <div class="form-check mb-3">
+          {{ product_form.is_active }}
+          <label class="form-check-label small fw-semibold">Visible inmediatamente en el catálogo</label>
+        </div>
+
+        <button type="submit" class="btn btn-da-primary w-100">
+          <i class="bi bi-save2-fill me-1"></i> Guardar Producto
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lista de productos existentes + editar + insumos BOM -->
+  <div class="col-lg-8">
+    <div class="d-flex flex-column gap-3">
+      {% for product in products %}
+      <div class="da-card p-4">
+        <div class="row g-3 align-items-center">
+          <div class="col-md-3">
+            <div class="da-product-cover rounded-4" style="height: 130px;">
+              {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+              {% else %}
+                <i class="bi bi-cake2-fill fs-1 da-cover-icon"></i>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="col-md-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <h5 class="fw-bold mb-1">{{ product.name }}</h5>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  <span class="badge da-badge-rose">{{ product.base_portions }} porciones</span>
+                  <span class="badge da-badge-rose">Mano obra: ${{ product.base_price|floatformat:0 }}</span>
+                  <span class="badge bg-danger">Total estimado: ${{ product.estimated_base_total|floatformat:0 }}</span>
+                  {% if product.is_active %}
+                    <span class="badge bg-success">Visible</span>
+                  {% else %}
+                    <span class="badge bg-secondary">Oculto</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'admin_edit_product' product.id %}" class="btn btn-sm btn-da-outline rounded-pill py-1 px-3">
+                  <i class="bi bi-pencil-square me-1"></i> Editar
+                </a>
+                <form method="post" class="m-0">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="toggle_active">
+                  <input type="hidden" name="product_id" value="{{ product.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill">
+                    {% if product.is_active %}Ocultar{% else %}Mostrar{% endif %}
+                  </button>
+                </form>
+                <form method="post" class="m-0" onsubmit="return confirm('¿Eliminar este producto?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete_product">
+                  <input type="hidden" name="product_id" value="{{ product.id }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <p class="text-muted small mb-3">{{ product.description|default:"Sin descripción." }}</p>
+
+            <!-- Receta BOM del producto -->
+            <div class="p-3 rounded-4 da-surface-soft">
+              <div class="fw-semibold small mb-2 da-accent-text">
+                <i class="bi bi-list-check me-1"></i> Insumos BOM asociados:
+              </div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                {% for item in product.bom_items.all %}
+                  <form method="post" class="d-inline m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_bom">
+                    <input type="hidden" name="bom_id" value="{{ item.id }}">
+                    <span class="badge da-badge-rose px-2 py-1 d-inline-flex align-items-center gap-1">
+                      {{ item.ingredient.name }}: <strong>{{ item.quantity_required }} {{ item.ingredient.unit }}</strong>
+                      <button type="submit" class="btn-close btn-close-sm ms-1" style="font-size:0.55rem;" title="Quitar insumo"></button>
+                    </span>
+                  </form>
+                {% empty %}
+                  <span class="text-muted small">Sin insumos asignados todavía.</span>
+                {% endfor %}
+              </div>
+
+              {% if ingredients_count > 0 %}
+              <form method="post" class="row g-2 align-items-center">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add_bom">
+                <input type="hidden" name="product_id" value="{{ product.id }}">
+                <div class="col-sm-6">
+                  {{ bom_form.ingredient }}
+                </div>
+                <div class="col-sm-3">
+                  <input type="number" step="0.01" min="0.01" name="quantity_required" class="form-control da-input" placeholder="Cant." required>
+                </div>
+                <div class="col-sm-3">
+                  <button type="submit" class="btn btn-da-primary btn-sm w-100">+ Insumo</button>
+                </div>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="da-card p-5 text-center text-muted">
+        Aún no hay productos creados. Usa el formulario de la izquierda o corre <code>seed_dulce_arte</code>.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

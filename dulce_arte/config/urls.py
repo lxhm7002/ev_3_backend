@@ -1,0 +1,55 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import path, re_path
+from apps.accounts.views import admin_login_view, client_login_view, logout_view, register_view
+from apps.orders.views import (
+    admin_orders_view,
+    cancel_order_view,
+    cart_view,
+    customize_product_view,
+    my_orders_view,
+    pay_order_view,
+)
+from apps.recipes.views import admin_edit_product_view, admin_products_view, catalog_view
+
+
+def redirect_not_found(request, *args, **kwargs):
+    portal = request.session.get('active_portal')
+    if request.user.is_authenticated:
+        if portal == 'admin' and request.user.is_staff_team:
+            return redirect('admin_products')
+        if portal == 'client' and request.user.is_client_role:
+            return redirect('catalog')
+    return redirect('login')
+
+
+urlpatterns = [
+    path('', redirect_not_found, name='home'),
+    # Autenticación separada
+    path('login/', client_login_view, name='login'),
+    path('registro/', register_view, name='register'),
+    path('acceso-admin/', admin_login_view, name='admin_login'),
+    path('logout/', logout_view, name='logout'),
+    # Catálogo y Gestión de Productos / Pagos
+    path('catalogo/', catalog_view, name='catalog'),
+    path('gestion/productos/', admin_products_view, name='admin_products'),
+    path('gestion/productos/<int:product_id>/editar/', admin_edit_product_view, name='admin_edit_product'),
+    path('gestion/pedidos/', admin_orders_view, name='admin_orders'),
+    # Carrito y Pedidos del Cliente
+    path('pedidos/personalizar/<int:product_id>/', customize_product_view, name='customize_product'),
+    path('pedidos/carrito/', cart_view, name='cart'),
+    path('pedidos/mis-pedidos/', my_orders_view, name='my_orders'),
+    path('pedidos/<int:order_id>/pagar/', pay_order_view, name='pay_order'),
+    path('pedidos/<int:order_id>/cancelar/', cancel_order_view, name='cancel_order'),
+    # Panel Django Admin
+    path('admin/', admin.site.urls),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+urlpatterns += [
+    re_path(r'^(?!media/|static/).*$', redirect_not_found),
+]
